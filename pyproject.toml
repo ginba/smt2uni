@@ -3,6 +3,7 @@ name = "smt2uni"
 version = "1.0.0"
 description = "Word 文件的藏文桑布扎內碼與 Unicode 互轉工具"
 readme = "README.md"
+license = "Apache-2.0"
 requires-python = ">=3.12,<3.14"
 dependencies = ["lxml>=5.3"]
 

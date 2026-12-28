@@ -2,7 +2,17 @@
 
 把 Word 文件（.doc、.docx）裡的藏文在桑布扎內碼與 Unicode 之間互轉。macOS 與 Windows 通用。
 
+除了把舊文件轉成 Unicode，也能把 Unicode 藏文轉回桑布扎，供仍以桑布扎字型排版的人使用（例如 PechaMaker 的使用者）。
+
+> **English:** Converts Tibetan text in Word files (.doc, .docx) between the legacy Sambhota fonts
+> (Dedris, Ededris, Drutsa, Khamdris, Sama, Esama) and Unicode, in both directions, keeping font size and colour.
+> Unicode text is converted to the Dedris fonts. Runs on macOS and Windows; the interface is in Chinese.
+
+目前在 macOS 上測試過；Windows 尚未實測，歡迎到 Issues 回報問題。
+
 ## 安裝與執行
+
+下載：在 GitHub 頁面按「Code → Download ZIP」，解壓縮後：
 
 1. 第一次使用：雙擊「安裝_Mac.command」或「安裝_Windows.bat」。需要網路，不必自己安裝 Python。
 2. 之後每次：雙擊「執行_Mac.command」或「執行_Windows.bat」。
@@ -49,3 +59,7 @@ Apple 晶片的 Mac 請安裝 LibreOffice 的「Apple Silicon」版，會快很�
 
 `uv run --group dev pytest` 執行測試。對照表在 `smt2uni/table.tsv`，
 整理自 [py-tiblegenc](https://github.com/buda-base/py-tiblegenc)（Apache-2.0）收錄的 UTFC、UDP 等對照表，並依字型實際字形更正。
+
+## 授權
+
+[Apache License 2.0](LICENSE)。本工具不附任何字型，字型請自行取得。
