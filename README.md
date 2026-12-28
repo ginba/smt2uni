@@ -6,7 +6,7 @@
 
 > **English:** Converts Tibetan text in Word files (.doc, .docx) between the legacy Sambhota fonts
 > (Dedris, Ededris, Drutsa, Khamdris, Sama, Esama) and Unicode, in both directions, keeping font size and colour.
-> Unicode text is converted to the Dedris fonts. Runs on macOS and Windows; the interface is in Chinese.
+> Unicode text is converted to the Dedris fonts. Runs on macOS and Windows; the interface is available in Chinese, English and Tibetan.
 
 目前在 macOS 上測試過；Windows 尚未實測，歡迎到 Issues 回報問題。
 
@@ -27,6 +27,8 @@
 1. 選擇文件（可多選）或文件夾（包含子文件夾），也可以直接貼上路徑。
 2. 選擇轉換方向。
 3. 按「開始」。
+
+介面有中文、英文、藏文三種，在視窗中間偏右的選單切換，下次打開會沿用。
 
 - 輸出一律是 docx，原檔不會改動，也不會覆蓋已有的檔案。
 - 選文件：結果在原檔旁邊，檔名加上 `_Unicode` 或 `_桑布扎`。
@@ -57,6 +59,7 @@ Apple 晶片的 Mac 請安裝 LibreOffice 的「Apple Silicon」版，會快很�
 
 ## 開發
 
+介面文字都在 `smt2uni/lang.py`，歡迎指正譯文。
 `uv run --group dev pytest` 執行測試。對照表在 `smt2uni/table.tsv`，
 整理自 [py-tiblegenc](https://github.com/buda-base/py-tiblegenc)（Apache-2.0）收錄的 UTFC、UDP 等對照表，並依字型實際字形更正。
 

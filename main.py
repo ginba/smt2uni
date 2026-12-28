@@ -9,14 +9,13 @@ from tkinter import filedialog, font as tkfont, messagebox, ttk
 
 from smt2uni.batch import SEPARATOR, collect, convert_all, parse_paths
 from smt2uni.docx import TO_SAMBHOTA, TO_UNICODE
-
-TITLE = "藏文桑布扎與 Unicode 互轉"
-FILE_TYPES = [("Word 文件", "*.doc *.docx")]
+from smt2uni.lang import LANGUAGES, Problem, load_language, save_language, text
 
 
 def big_button_styles(root):
     """macOS 原生按鈕的高度固定，不能拉大，所以大按鈕用可拉伸的純色圖片當底。"""
     style = ttk.Style(root)
+    root.big_button_fonts = []
     root.big_button_refs = refs = []        # 保留參照，否則字型和圖片會被回收
 
     def fill(color, ring=None):
@@ -32,7 +31,7 @@ def big_button_styles(root):
                                                 ("Close", 18, "#6b7280", "#7c8390", "#565c68")):
         font = tkfont.nametofont("TkDefaultFont").copy()
         font.configure(size=size, weight="bold")
-        refs.append(font)
+        root.big_button_fonts.append(font)
         style.element_create(f"{name}.fill", "image", fill(normal), ("disabled", fill("#8b9099")),
                              ("pressed", fill(pressed)), ("focus", fill(normal, "white")),
                              ("active", fill(active)), border=6, sticky="nsew")
@@ -50,7 +49,11 @@ class App:
         self.worker = None
         self.closing = False
 
-        root.title(TITLE)
+        self.lang = load_language()
+        self.labels = []            # [(元件, 介面文字的鍵)]，切換語言時逐一更新
+        self.message = [("ready", {})]
+        self.fonts = []
+
         root.protocol("WM_DELETE_WINDOW", self.close)
         frame = ttk.Frame(root, padding=16)
         frame.grid(sticky="nsew")
@@ -62,19 +65,23 @@ class App:
         self.path = tk.StringVar()
         self.entry = ttk.Entry(frame, textvariable=self.path, width=64)
         self.entry.grid(row=0, column=0, sticky="ew")
-        self.pick_file = ttk.Button(frame, text="選擇文件", command=self.choose_files)
+        self.pick_file = self.label(ttk.Button(frame, command=self.choose_files), "pick_file")
         self.pick_file.grid(row=0, column=1, padx=(10, 0))
-        self.pick_dir = ttk.Button(frame, text="選擇文件夾", command=self.choose_folder)
+        self.pick_dir = self.label(ttk.Button(frame, command=self.choose_folder), "pick_folder")
         self.pick_dir.grid(row=0, column=2, padx=(8, 0))
 
-        # 左邊第二行：方向
+        # 左邊第二行：方向，右端是介面語言
         self.mode = tk.StringVar(value=TO_UNICODE)
         modes = ttk.Frame(frame)
-        modes.grid(row=1, column=0, columnspan=3, sticky="w", pady=16)
-        self.radios = [ttk.Radiobutton(modes, text=text, value=value, variable=self.mode)
-                       for text, value in (("桑布扎轉成 Unicode", TO_UNICODE), ("Unicode 轉成桑布扎", TO_SAMBHOTA))]
+        modes.grid(row=1, column=0, sticky="w", pady=16)
+        self.radios = [self.label(ttk.Radiobutton(modes, value=value, variable=self.mode), key)
+                       for key, value in (("to_unicode", TO_UNICODE), ("to_sambhota", TO_SAMBHOTA))]
         for n, radio in enumerate(self.radios):
             radio.grid(row=0, column=n, padx=(0, 28))
+        self.picker = ttk.Combobox(frame, values=list(LANGUAGES.values()), state="readonly", width=10)
+        self.picker.set(LANGUAGES[self.lang])
+        self.picker.grid(row=1, column=1, columnspan=2, padx=(10, 0), sticky="e")
+        self.picker.bind("<<ComboboxSelected>>", self.choose_language)
 
         # 左邊第三行：進度與狀態
         progress = ttk.Frame(frame)
@@ -82,7 +89,7 @@ class App:
         progress.columnconfigure(0, weight=1)
         self.bar = ttk.Progressbar(progress, maximum=100)
         self.bar.grid(row=0, column=0, sticky="ew")
-        self.status = tk.StringVar(value="請選擇文件或文件夾")
+        self.status = tk.StringVar()
         ttk.Label(progress, textvariable=self.status, width=40, anchor="w").grid(
             row=1, column=0, sticky="ew", pady=(6, 0))
 
@@ -93,24 +100,67 @@ class App:
         actions.columnconfigure(0, weight=1, minsize=190)
         actions.rowconfigure(0, weight=1, minsize=124)
         actions.rowconfigure(1, minsize=52)
-        self.start_button = ttk.Button(actions, text="開始", command=self.start, style="Start.Big.TButton")
+        self.start_button = self.label(
+            ttk.Button(actions, command=self.start, style="Start.Big.TButton"), "start")
         self.start_button.grid(row=0, column=0, sticky="nsew", pady=(0, 4))
-        ttk.Button(actions, text="關閉", command=self.close, style="Close.Big.TButton").grid(
+        self.label(ttk.Button(actions, command=self.close, style="Close.Big.TButton"), "close").grid(
             row=1, column=0, sticky="nsew", pady=(4, 0))
 
         root.bind("<Return>", lambda _: self.start())
-        root.update_idletasks()
-        root.minsize(root.winfo_reqwidth(), root.winfo_reqheight())
         root.resizable(True, False)
+        self.show_language()
         self.entry.focus_set()
 
+    def label(self, widget, key):
+        self.labels.append((widget, key))
+        return widget
+
+    def text(self, key, **args):
+        return text(self.lang, key, **args)
+
+    def say(self, *message):
+        """設定狀態列。message 是一個或多個 (鍵, 參數)，切換語言時可以重新顯示。"""
+        self.message = message
+        self.status.set(self.text("comma").join(self.text(key, **args) for key, args in message))
+
+    def set_fonts(self):
+        """Windows 的介面字型不含藏文，自動代用的字又太小，所以藏文介面直接指定字型。"""
+        if sys.platform != "win32":
+            return
+        fonts = [tkfont.nametofont("TkDefaultFont"), *self.root.big_button_fonts]
+        if not self.fonts:
+            self.fonts = [(f.cget("family"), f.cget("size")) for f in fonts]
+        for font, (family, size) in zip(fonts, self.fonts):
+            if self.lang == "bo":
+                family, size = "Microsoft Himalaya", round(size * 1.5)
+            font.configure(family=family, size=size)
+
+    def choose_language(self, _=None):
+        self.lang = list(LANGUAGES)[self.picker.current()]
+        self.picker.selection_clear()
+        save_language(self.lang)
+        self.show_language()
+
+    def show_language(self):
+        self.set_fonts()
+        self.root.title(self.text("title"))
+        for widget, key in self.labels:
+            widget["text"] = self.text(key)
+        self.say(*self.message)
+        # 各語言的文字長短不同，視窗大小跟著調整
+        self.root.minsize(1, 1)
+        self.root.geometry("")
+        self.root.update_idletasks()
+        self.root.minsize(self.root.winfo_reqwidth(), self.root.winfo_reqheight())
+
     def choose_files(self):
-        files = filedialog.askopenfilenames(parent=self.root, title="選擇文件", filetypes=FILE_TYPES)
+        files = filedialog.askopenfilenames(parent=self.root, title=self.text("pick_file"),
+                                            filetypes=[(self.text("word_files"), "*.doc *.docx")])
         if files:
             self.path.set(SEPARATOR.join(files))
 
     def choose_folder(self):
-        folder = filedialog.askdirectory(parent=self.root, title="選擇文件夾", mustexist=True)
+        folder = filedialog.askdirectory(parent=self.root, title=self.text("pick_folder"), mustexist=True)
         if folder:
             self.path.set(folder)
 
@@ -125,13 +175,16 @@ class App:
         try:
             paths = parse_paths(self.path.get())
             if not paths:
-                raise ValueError("請先選擇文件或文件夾")
+                raise Problem("need_path")
             mode = self.mode.get()
             jobs = collect(paths, mode)
             if not jobs:
-                raise ValueError("文件夾裡沒有 doc 或 docx 文件")
+                raise Problem("no_files")
+        except Problem as e:
+            self.say((e.key, e.args_))
+            return
         except (ValueError, OSError) as e:
-            self.status.set(str(e))
+            self.say(("interrupted", {"why": str(e)}))
             return
         self.cancel.clear()
         self.bar["value"] = 0
@@ -139,10 +192,10 @@ class App:
 
         def work():
             try:
-                summary = convert_all(jobs, mode, lambda f, s: self.events.put(("step", f, s)), self.cancel)
+                summary = convert_all(jobs, mode, lambda f, *s: self.events.put(("step", f, s)), self.cancel)
                 self.events.put(("end", summary, jobs))
             except Exception as e:
-                self.events.put(("error", str(e), None))
+                self.events.put(("error", e if isinstance(e, Problem) else str(e), None))
 
         self.worker = threading.Thread(target=work, daemon=True)
         self.worker.start()
@@ -157,7 +210,7 @@ class App:
             if kind == "step":
                 self.bar["value"] = a * 100
                 if not self.closing:
-                    self.status.set(b)
+                    self.say(b)
                 continue
             self.worker = None
             if self.closing:
@@ -165,7 +218,7 @@ class App:
                 return
             self.set_busy(False)
             if kind == "error":
-                self.status.set(f"轉換中斷：{a}")
+                self.say(("interrupted", {"why": a}))
             else:
                 self.finish(a, b)
             return
@@ -173,34 +226,33 @@ class App:
 
     def finish(self, summary, jobs):
         self.bar["value"] = 100
-        parts = [f"完成 {len(summary.done)} 個"]
+        parts = [("done", {"n": len(summary.done)})]
         if summary.skipped:
-            parts.append(f"無需轉換 {len(summary.skipped)} 個")
+            parts.append(("skipped", {"n": len(summary.skipped)}))
         if summary.failed:
-            parts.append(f"失敗 {len(summary.failed)} 個")
-        self.status.set("，".join(parts))
+            parts.append(("failed", {"n": len(summary.failed)}))
+        self.say(*parts)
 
         notes = []
         if summary.failed:
-            lines = [f"{src.name}：{why}" for src, why in summary.failed[:8]]
-            notes.append("以下文件沒有轉換：\n" + "\n".join(lines) + ("\n……" if len(summary.failed) > 8 else ""))
+            lines = [self.text("failed_item", name=src.name, why=why) for src, why in summary.failed[:8]]
+            notes.append(self.text("failed_list") + "\n" + "\n".join(lines) + ("\n……" if len(summary.failed) > 8 else ""))
         if summary.unmapped:
             chars = "　".join(f"{c}×{n}" for c, n in summary.unmapped.most_common(12))
-            notes.append(f"有 {sum(summary.unmapped.values())} 處沒有對應的字，已保留原樣：\n{chars}")
+            notes.append(self.text("unmapped", n=sum(summary.unmapped.values())) + "\n" + chars)
         if summary.basic:
-            notes.append(f"有 {len(summary.basic)} 個 .doc 是用系統內建工具讀取，頁首頁尾、腳註、圖片等可能遺失。\n"
-                         "安裝 LibreOffice 後再轉換，就能完整保留。")
+            notes.append(self.text("basic", n=len(summary.basic)))
         if notes:
-            messagebox.showwarning(TITLE, "\n\n".join(notes), parent=self.root)
+            messagebox.showwarning(self.text("title"), "\n\n".join(notes), parent=self.root)
 
     def close(self):
         if not self.worker:
             self.root.destroy()
         elif not self.closing and messagebox.askyesno(
-                TITLE, "正在轉換，要停止並關閉嗎？\n已完成的文件會保留。", parent=self.root):
+                self.text("title"), self.text("confirm_stop"), parent=self.root):
             self.closing = True
             self.cancel.set()
-            self.status.set("正在停止……")
+            self.say(("stopping", {}))
             if not self.worker:         # 詢問期間剛好轉換完畢
                 self.root.destroy()
 

@@ -8,6 +8,7 @@ from urllib.parse import unquote, urlparse
 
 from .doc import Cancelled, doc_to_docx, kind_of
 from .docx import TO_UNICODE, convert_docx
+from .lang import Problem
 
 SUFFIX = {True: "_Unicode", False: "_桑布扎"}
 SEPARATOR = "; "
@@ -57,9 +58,9 @@ def collect(paths, mode):
                     seen.add(src)
                     jobs.append((src, out_root / src.parent.relative_to(path), src.stem))
         elif not path.exists():
-            raise ValueError(f"找不到：{path}")
+            raise Problem("not_found", path=path)
         elif not _is_word(path):
-            raise ValueError(f"不是 doc 或 docx：{path.name}")
+            raise Problem("not_word_name", name=path.name)
         elif path not in seen:
             seen.add(path)
             jobs.append((path, path.parent, path.stem + suffix))
@@ -82,24 +83,24 @@ class Summary:
 
 
 def convert_all(jobs, mode, progress, cancel):
-    """progress(完成比例, 狀態文字)；cancel 是 threading.Event。"""
+    """progress(完成比例, 介面文字的鍵, 參數)；cancel 是 threading.Event。"""
     summary = Summary()
     for n, (src, folder, stem) in enumerate(jobs):
-        label = f"（{n + 1}/{len(jobs)}）{src.name}"
+        label = {"n": n + 1, "total": len(jobs), "name": src.name}
 
         def step(fraction):
             if cancel.is_set():
                 raise Cancelled
-            progress((n + fraction) / len(jobs), f"正在轉換{label}")
+            progress((n + fraction) / len(jobs), "converting", label)
 
         try:
             with tempfile.TemporaryDirectory(prefix="smt2uni_", ignore_cleanup_errors=True) as tmp:
                 step(0)
                 source, base, basic = src, 0, False
                 if kind_of(src) == "doc":
-                    progress(n / len(jobs), f"正在讀取{label}")
+                    progress(n / len(jobs), "reading", label)
                     source, basic = doc_to_docx(src, tmp, cancel, lambda s: progress(
-                        n / len(jobs), f"正在讀取{label}，已用 {s // 60}:{s % 60:02d}"))
+                        n / len(jobs), "reading_time", {**label, "time": f"{s // 60}:{s % 60:02d}"}))
                     base = 0.5
                 made = not folder.exists()
                 folder.mkdir(parents=True, exist_ok=True)
@@ -116,5 +117,5 @@ def convert_all(jobs, mode, progress, cancel):
             summary.cancelled = True
             break
         except Exception as e:
-            summary.failed.append((src, str(e) or type(e).__name__))
+            summary.failed.append((src, e if isinstance(e, Problem) else str(e) or type(e).__name__))
     return summary

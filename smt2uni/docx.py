@@ -7,6 +7,7 @@ from copy import deepcopy
 from lxml import etree
 
 from . import encoding as enc
+from .lang import Problem
 
 UNICODE_FONT = "Microsoft Himalaya"
 SAMBHOTA_FONT = "Dedris"
@@ -361,7 +362,7 @@ def convert_docx(src, dst, mode, progress=None):
     with zipfile.ZipFile(src) as zin:
         names = [n for n in zin.namelist() if n.startswith("word/") and n.endswith(".xml") and n.count("/") == 1]
         if "word/document.xml" not in names:
-            raise ValueError("這不是 Word 文件")
+            raise Problem("not_word")
         head = zin.read("word/document.xml")
         ns = W_STRICT if W_STRICT.encode() in head[:5000] else W
         styles_root = etree.fromstring(zin.read("word/styles.xml"), parser) if "word/styles.xml" in names else None

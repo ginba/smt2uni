@@ -12,6 +12,8 @@ import tempfile
 import time
 from pathlib import Path
 
+from .lang import Problem
+
 OLE = b"\xd0\xcf\x11\xe0"
 
 
@@ -28,9 +30,9 @@ def kind_of(path):
         if head == OLE:
             f.seek(0)
             if "EncryptedPackage".encode("utf-16-le") in f.read():
-                raise ValueError("文件有密碼，請先在 Word 取消密碼")
+                raise Problem("password")
         elif str(path).lower().endswith(".docx"):
-            raise ValueError("文件已損壞，不是有效的 docx")
+            raise Problem("damaged")
     return "doc"    # 真正的 .doc，或副檔名為 .doc 的 RTF、HTML
 
 
@@ -133,4 +135,4 @@ def doc_to_docx(path, folder, cancel=None, on_wait=None):
         except OSError:
             pass
         dst.unlink(missing_ok=True)
-    raise ValueError("無法讀取 .doc：請安裝 LibreOffice（Windows 也可用 Word 或 WPS），或先另存為 docx")
+    raise Problem("no_reader")
