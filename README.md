@@ -1,0 +1,51 @@
+# 藏文桑布扎與 Unicode 互轉
+
+把 Word 文件（.doc、.docx）裡的藏文在桑布扎內碼與 Unicode 之間互轉。macOS 與 Windows 通用。
+
+## 安裝與執行
+
+1. 第一次使用：雙擊「安裝_Mac.command」或「安裝_Windows.bat」。需要網路，不必自己安裝 Python。
+2. 之後每次：雙擊「執行_Mac.command」或「執行_Windows.bat」。
+
+從網路或通訊軟體收到的檔案，系統可能會擋下第一次打開：
+
+- macOS：到「系統設定 → 隱私權與安全性」按「強制打開」。
+- Windows：解壓縮前，在 ZIP 上按右鍵 →「內容」→ 勾選「解除封鎖」。
+
+## 使用
+
+1. 選擇文件（可多選）或文件夾（包含子文件夾），也可以直接貼上路徑。
+2. 選擇轉換方向。
+3. 按「開始」。
+
+- 輸出一律是 docx，原檔不會改動，也不會覆蓋已有的檔案。
+- 選文件：結果在原檔旁邊，檔名加上 `_Unicode` 或 `_桑布扎`。
+- 選文件夾：結果在旁邊的新文件夾，例如 `經書_Unicode`，子文件夾結構不變。
+- 字號、顏色、粗斜體等格式照原文保留；漢字、英文等其他文字不動。
+- 頁首頁尾、腳註、尾註、批註、表格和文字方塊裡的藏文也會轉換。
+- 沒有對應的字會保留原樣，完成後列出來。
+
+## 字型
+
+| | 可讀取 | 輸出 |
+|---|---|---|
+| 桑布扎 | Dedris、Ededris、Drutsa、Khamdris；舊版 Sama／Esama（a、b、c） | Dedris |
+| Unicode | 任何 Unicode 藏文字型 | Microsoft Himalaya |
+
+要換輸出字型，改 `smt2uni/docx.py` 開頭的 `UNICODE_FONT` 和 `SAMBHOTA_FONT`（可用 `Ededris`）。
+看轉換結果的電腦要裝有對應的字型。
+
+## .doc 文件
+
+讀取 .doc 需要電腦上有以下任一軟體；docx 則不需要：
+
+- Windows：Word、WPS 或 LibreOffice
+- macOS：LibreOffice；沒有時用系統內建工具，只保留基本格式，完成後會提醒
+
+用 LibreOffice 讀取較大的桑布扎 .doc 可能要好幾分鐘，狀態列會顯示已用時間。
+Apple 晶片的 Mac 請安裝 LibreOffice 的「Apple Silicon」版，會快很多。
+
+## 開發
+
+`uv run --group dev pytest` 執行測試。對照表在 `smt2uni/table.tsv`，
+整理自 [py-tiblegenc](https://github.com/buda-base/py-tiblegenc)（Apache-2.0）收錄的 UTFC、UDP 等對照表，並依字型實際字形更正。

@@ -1,0 +1,20 @@
+# 虛擬環境與安裝時下載的工具
+.venv/
+.uv/
+
+# Python 暫存
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 文件與轉換結果不上傳
+*.doc
+*.docx
+*.docx.part
+
+# 分享用的壓縮檔
+*.zip
+
+# 系統檔
+.DS_Store
+Thumbs.db
