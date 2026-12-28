@@ -5,13 +5,41 @@ import sys
 import threading
 import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, font as tkfont, messagebox, ttk
 
 from smt2uni.batch import SEPARATOR, collect, convert_all, parse_paths
 from smt2uni.docx import TO_SAMBHOTA, TO_UNICODE
 
 TITLE = "藏文桑布扎與 Unicode 互轉"
 FILE_TYPES = [("Word 文件", "*.doc *.docx")]
+
+
+def big_button_styles(root):
+    """macOS 原生按鈕的高度固定，不能拉大，所以大按鈕用可拉伸的純色圖片當底。"""
+    style = ttk.Style(root)
+    root.big_button_refs = refs = []        # 保留參照，否則字型和圖片會被回收
+
+    def fill(color, ring=None):
+        image = tk.PhotoImage(master=root, width=16, height=16)
+        image.put(color, to=(0, 0, 16, 16))
+        if ring:        # 鍵盤焦點：內側一圈白線
+            image.put(ring, to=(3, 3, 13, 13))
+            image.put(color, to=(5, 5, 11, 11))
+        refs.append(image)
+        return image
+
+    for name, size, normal, active, pressed in (("Start", 32, "#2563eb", "#3b76f0", "#1d4ed8"),
+                                                ("Close", 18, "#6b7280", "#7c8390", "#565c68")):
+        font = tkfont.nametofont("TkDefaultFont").copy()
+        font.configure(size=size, weight="bold")
+        refs.append(font)
+        style.element_create(f"{name}.fill", "image", fill(normal), ("disabled", fill("#8b9099")),
+                             ("pressed", fill(pressed)), ("focus", fill(normal, "white")),
+                             ("active", fill(active)), border=6, sticky="nsew")
+        style.layout(f"{name}.Big.TButton", [(f"{name}.fill", {"sticky": "nsew", "children": [
+            ("Button.label", {"sticky": ""})]})])
+        style.configure(f"{name}.Big.TButton", font=font, foreground="white")
+        style.map(f"{name}.Big.TButton", foreground=[("disabled", "#d1d5db")])
 
 
 class App:
@@ -30,7 +58,7 @@ class App:
         root.rowconfigure(0, weight=1)
         frame.columnconfigure(0, weight=1)
 
-        # 第一行：路徑與選取
+        # 左邊第一行：路徑與選取
         self.path = tk.StringVar()
         self.entry = ttk.Entry(frame, textvariable=self.path, width=64)
         self.entry.grid(row=0, column=0, sticky="ew")
@@ -39,7 +67,7 @@ class App:
         self.pick_dir = ttk.Button(frame, text="選擇文件夾", command=self.choose_folder)
         self.pick_dir.grid(row=0, column=2, padx=(8, 0))
 
-        # 第二行：方向
+        # 左邊第二行：方向
         self.mode = tk.StringVar(value=TO_UNICODE)
         modes = ttk.Frame(frame)
         modes.grid(row=1, column=0, columnspan=3, sticky="w", pady=16)
@@ -48,17 +76,27 @@ class App:
         for n, radio in enumerate(self.radios):
             radio.grid(row=0, column=n, padx=(0, 28))
 
-        # 第三行：進度與狀態，右邊是開始與關閉
-        left = ttk.Frame(frame)
-        left.grid(row=2, column=0, sticky="ew")
-        left.columnconfigure(0, weight=1)
-        self.bar = ttk.Progressbar(left, maximum=100)
+        # 左邊第三行：進度與狀態
+        progress = ttk.Frame(frame)
+        progress.grid(row=2, column=0, columnspan=3, sticky="ew")
+        progress.columnconfigure(0, weight=1)
+        self.bar = ttk.Progressbar(progress, maximum=100)
         self.bar.grid(row=0, column=0, sticky="ew")
         self.status = tk.StringVar(value="請選擇文件或文件夾")
-        ttk.Label(left, textvariable=self.status, width=40, anchor="w").grid(row=1, column=0, sticky="ew", pady=(6, 0))
-        self.start_button = ttk.Button(frame, text="開始", command=self.start, default="active")
-        self.start_button.grid(row=2, column=1, padx=(10, 0), sticky="new")
-        ttk.Button(frame, text="關閉", command=self.close).grid(row=2, column=2, padx=(8, 0), sticky="new")
+        ttk.Label(progress, textvariable=self.status, width=40, anchor="w").grid(
+            row=1, column=0, sticky="ew", pady=(6, 0))
+
+        # 右邊整欄：開始與關閉，「開始」佔大部分高度
+        big_button_styles(root)
+        actions = ttk.Frame(frame)
+        actions.grid(row=0, column=3, rowspan=3, padx=(16, 0), sticky="nsew")
+        actions.columnconfigure(0, weight=1, minsize=190)
+        actions.rowconfigure(0, weight=1, minsize=124)
+        actions.rowconfigure(1, minsize=52)
+        self.start_button = ttk.Button(actions, text="開始", command=self.start, style="Start.Big.TButton")
+        self.start_button.grid(row=0, column=0, sticky="nsew", pady=(0, 4))
+        ttk.Button(actions, text="關閉", command=self.close, style="Close.Big.TButton").grid(
+            row=1, column=0, sticky="nsew", pady=(4, 0))
 
         root.bind("<Return>", lambda _: self.start())
         root.update_idletasks()
