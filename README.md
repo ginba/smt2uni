@@ -10,6 +10,22 @@
 
 目前在 macOS 上測試過；Windows 尚未實測，歡迎到 Issues 回報問題。
 
+## 網頁版（免安裝）
+
+打開 **https://ginba.github.io/smt2uni/** 就能直接用，不用安裝任何東西，手機、平板也能開。
+
+- **只能轉換 .docx**：舊的 .doc 請先在 Word 裡「另存新檔」成 .docx，或使用桌面版。
+- **文件只在你的瀏覽器裡轉換，不會上傳**到任何地方。
+- 選多個文件或文件夾時，結果打包成一個 zip 檔下載（文件夾的子文件夾結構照舊）；只選一個文件時直接下載 .docx。
+- 轉換規則、對照表、輸出檔名和桌面版相同，同一份文件轉出的內容一致。
+- 網頁下方可以直接貼上文字轉換：Unicode 藏文可以貼上或打字；桑布扎文字要直接從 Word 複製（才帶有字型資訊）。按「複製結果」後貼到 Word 即可。
+- 網頁不附桑布扎字型，也不顯示桑布扎預覽：電腦沒裝桑布扎字型時，桑布扎文字看起來是英文字母，用 Word 打開後就正常。
+
+想在自己電腦上試網頁版：在 `docs` 資料夾裡執行 `python3 -m http.server 8000`，再用瀏覽器打開 http://localhost:8000 。
+
+> **English:** A web version runs at https://ginba.github.io/smt2uni/ : .docx only (save .doc as .docx first),
+> files are converted in your browser and never uploaded, several files or a folder download as one zip.
+
 ## 安裝與執行
 
 下載：在 GitHub 頁面按「Code → Download ZIP」，解壓縮後：
@@ -60,9 +76,10 @@ Apple 晶片的 Mac 請安裝 LibreOffice 的「Apple Silicon」版，會快很�
 ## 開發
 
 介面文字都在 `smt2uni/lang.py`，歡迎指正譯文。
-`uv run --group dev pytest` 執行測試。對照表在 `smt2uni/table.tsv`，
+`uv run --group dev pytest` 執行測試。網頁版在 `docs/`，轉換程式是 `smt2uni/encoding.py`、`docx.py` 逐行改寫的 JavaScript，兩邊要一起改。
+對照表在 `smt2uni/table.tsv`（網頁版用的是複本 `docs/table.tsv`，改了要一起更新），
 整理自 [py-tiblegenc](https://github.com/buda-base/py-tiblegenc)（Apache-2.0）收錄的 UTFC、UDP 等對照表，並依字型實際字形更正。
 
 ## 授權
 
-[Apache License 2.0](LICENSE)。本工具不附任何字型，字型請自行取得。
+[Apache License 2.0](LICENSE)。本工具不附任何字型，字型請自行取得。網頁版用到的 [JSZip](https://stuk.github.io/jszip/) 放在 `docs/vendor/`，授權檔在同一處（採 MIT 授權）。

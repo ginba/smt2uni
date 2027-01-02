@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>藏文桑布扎與 Unicode 互轉</title>
+<meta name="description" content="Word 文件（.docx）的藏文桑布扎內碼（Dedris 等）與 Unicode 互轉。文件只在瀏覽器裡轉換，不會上傳。">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="vendor/jszip.min.js"></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main class="window">
+  <div class="top">
+    <section class="left">
+      <h1 data-t="title"></h1>
+
+      <div class="path-row">
+        <div class="path" id="path"></div>
+        <button type="button" id="file-btn" data-t="pick_file"></button>
+        <button type="button" id="dir-btn" data-t="pick_folder"></button>
+        <input type="file" id="file-input" accept=".doc,.docx" multiple hidden>
+        <input type="file" id="dir-input" webkitdirectory multiple hidden>
+      </div>
+
+      <div class="modes" role="radiogroup">
+        <label><input type="radio" name="mode" value="to_unicode" checked> <span data-t="to_unicode"></span></label>
+        <label><input type="radio" name="mode" value="to_sambhota"> <span data-t="to_sambhota"></span></label>
+      </div>
+
+      <progress id="bar" max="100" value="0"></progress>
+      <div class="status" id="status" aria-live="polite"></div>
+
+      <div class="results" id="results" hidden>
+        <ul id="result-list"></ul>
+        <div class="notes" id="notes"></div>
+      </div>
+    </section>
+
+    <aside class="right">
+      <select id="lang" aria-label="Language"></select>
+      <button type="button" class="start" id="start" data-t="start"></button>
+    </aside>
+  </div>
+
+  <section class="notice">
+    <h2 data-t="notice_title"></h2>
+    <ul>
+      <li data-t="notice_doc"></li>
+      <li data-t="notice_zip"></li>
+      <li data-t="notice_local"></li>
+      <li data-t="notice_font"></li>
+    </ul>
+  </section>
+
+  <section class="paste">
+    <h2 data-t="paste_title"></h2>
+    <ul class="paste-help">
+      <li data-t="paste_help_garbled"></li>
+      <li data-t="paste_help_word"></li>
+      <li data-t="paste_help_back"></li>
+    </ul>
+    <div class="paste-grid">
+      <div>
+        <div class="paste-label" id="paste-label"></div>
+        <div class="box" id="paste-in" contenteditable="true" spellcheck="false"></div>
+      </div>
+      <div>
+        <div class="paste-label"><span data-t="result"></span>
+          <button type="button" id="copy" data-t="copy"></button></div>
+        <div class="box out" id="paste-out"></div>
+      </div>
+    </div>
+    <div class="paste-msg" id="paste-msg" aria-live="polite"></div>
+  </section>
+
+  <p class="foot"><a href="https://github.com/ginba/smt2uni" data-t="source"></a></p>
+</main>
+<div class="drop-hint" id="drop-hint" hidden></div>
+</body>
+</html>
